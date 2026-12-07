@@ -14,10 +14,12 @@
   .dept{font-size:11px;color:var(--mut);margin:12px 8px 4px}
   .ag{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;gap:10px;align-items:center}
   .ag:hover{background:var(--panel2)} .ag.on{background:var(--panel2);outline:1px solid var(--acc)}
+  .ag.meet{background:#232018;border:1px solid #4a3a18;margin-bottom:6px}
+  .ag.meet .av{background:var(--acc);color:#1b1b1b}
   .av{width:34px;height:34px;border-radius:50%;background:#33415a;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
   .ag b{display:block;font-size:14px} .ag small{color:var(--mut);font-size:11px}
   main{flex:1;display:flex;flex-direction:column;min-width:0}
-  header{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:var(--panel)}
+  header{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:var(--panel);flex-wrap:wrap}
   header h2{margin:0;font-size:16px} header small{color:var(--mut)}
   header .sp{flex:1}
   button,select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
@@ -26,10 +28,11 @@
   .m{max-width:78%;padding:10px 14px;border-radius:12px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
   .m.user{background:var(--me);align-self:flex-start;border-bottom-right-radius:2px}
   .m.model{background:var(--ag);align-self:flex-end;border-bottom-left-radius:2px;border:1px solid var(--line)}
+  .m .spk{font-size:12px;font-weight:700;color:var(--acc);margin-bottom:4px;border-bottom:1px solid var(--line);padding-bottom:3px}
   .m .tag{display:inline-block;font-size:11px;background:var(--acc);color:#222;border-radius:6px;padding:0 6px;margin-left:6px}
   .acts{margin-top:8px;font-size:12px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px}
   .acts .ok{color:var(--ok)} .acts .bad{color:var(--bad)}
-  .empty{margin:auto;color:var(--mut);text-align:center}
+  .empty{margin:auto;color:var(--mut);text-align:center;max-width:420px;line-height:1.8}
   form{padding:12px 18px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
   textarea{flex:1;min-width:200px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;resize:none;height:64px}
   label{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
@@ -38,13 +41,13 @@
   dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;width:min(720px,92vw)}
   dialog pre{white-space:pre-wrap;max-height:60vh;overflow:auto;font:inherit;line-height:1.8}
   dialog::backdrop{background:#000a}
-#back{display:none}
-@media(max-width:700px){
-  aside{width:100%;border:0} main{display:none}
-  body.chatting aside{display:none} body.chatting main{display:flex;width:100%}
-  #back{display:inline-block} header{flex-wrap:wrap;padding:10px} .m{max-width:92%}
-  form label{width:100%} textarea{min-width:0;width:100%;flex:none}
-}
+  #back{display:none}
+  @media(max-width:700px){
+    aside{width:100%;border:0} main{display:none}
+    body.chatting aside{display:none} body.chatting main{display:flex;width:100%}
+    #back{display:inline-block} header{padding:10px} .m{max-width:92%}
+    form label{width:100%} textarea{min-width:0;width:100%;flex:none}
+  }
 </style>
 </head>
 <body>
@@ -59,10 +62,11 @@
     <div><h2 id="hname">اختر وكيلاً</h2><small id="hrole"></small></div>
     <div class="sp"></div>
     <span id="mode" style="font-size:12px;color:var(--mut)"></span>
-    <button id="dirs">📜 سجل التوجيهات</button>
+    <button id="ref" title="تحديث المحادثة">🔄</button>
+    <button id="dirs">📜 التوجيهات</button>
     <button id="cfg">⚙️ الإعدادات</button>
   </header>
-  <div id="chat"><div class="empty">اختر وكيلاً من القائمة لتبدأ الحديث معه مباشرة.</div></div>
+  <div id="chat"><div class="empty">اختر «غرفة الاجتماع» للتحدث مع كل الوكلاء معاً، أو اختر وكيلاً بعينه.</div></div>
   <form id="f">
     <textarea id="msg" placeholder="اكتب رسالتك… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
     <label><input type="checkbox" id="dir"> توجيه ملزم (يُنفَّذ ويُسجَّل في المشروع)</label>
@@ -79,6 +83,7 @@
 <dialog id="dlg"><pre id="dtxt"></pre><button onclick="dlg.close()">إغلاق</button></dialog>
 <script>
 const ROSTER=[
+  {"id":"00","name":"غرفة الاجتماع","role":"جميع الوكلاء الـ 25 — كل وكيل يرد بنفسه دون وسيط","dept":"اجتماع جماعي"},
   {"id":"01","file":"01-ceo.md","name":"فيصل الحازم","role":"المدير التنفيذي","dept":"الإدارة"},
   {"id":"02","file":"02-hr-agent-ops.md","name":"عادل الميزان","role":"الموارد البشرية ومتابعة الوكلاء","dept":"الإدارة"},
   {"id":"03","file":"03-training-prompt-lab.md","name":"صَقّال","role":"التدريب والتطوير","dept":"الإدارة"},
@@ -104,10 +109,9 @@ const ROSTER=[
   {"id":"23","file":"23-finops-quota-manager.md","name":"قِسطاس","role":"مراقب التكلفة والميزانية","dept":"النمو والمالية"},
   {"id":"24","file":"24-marketing-teaser-creator.md","name":"وميض","role":"التسويق والمقاطع التشويقية","dept":"النمو والمالية"},
   {"id":"25","file":"25-in-chapter-ad-designer.md","name":"طِرَاز","role":"مصمم الإعلانات داخل الفصول","dept":"النمو والمالية"}
-]
-;
+];
 const $=s=>document.querySelector(s); let agents=ROSTER,cur=null,issueMap=null;
-const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const esc=s=>String(s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const REPO_DEF='artistaha/comics-studio';
 const repo=()=>localStorage.repo||REPO_DEF, tok=()=>localStorage.tok||'';
 async function gh(p,o={}){
@@ -126,27 +130,50 @@ $('#cform').addEventListener('submit',e=>{
     if(cur)setTimeout(()=>pick(cur.id),0);
   }
 });
-async function ensureMap(){
-  if(issueMap)return;issueMap={};
+async function ensureMap(force){
+  if(issueMap&&!force)return;issueMap={};
   const l=await(await gh(`repos/${repo()}/issues?labels=agent-chat&state=all&per_page=100`)).json();
   for(const i of l){const m=i.title.match(/\[(\d\d)\]/);if(m)issueMap[m[1]]=i.number}
 }
 const DIR=/^\s*(\/توجيه|توجيه\s*:)\s*/;
 function parse(c){
   if(c.user.type==='Bot'){
-    let t=c.body.replace(/^\*\*.*?\*\* — .*?\n\n/s,'').replace(/\n\n<sub>.*<\/sub>\s*$/s,'');
+    let t=c.body.replace(/\n\n<sub>.*<\/sub>\s*$/s,''),speaker=null;
+    const sm=t.match(/^\*\*(.+?)\*\*(?: \(`(\d\d)`\))? — ([^\n]+)\n\n/s);
+    if(sm){speaker=`${sm[2]?sm[2]+' · ':''}${sm[1]} — ${sm[3]}`;t=t.slice(sm[0].length)}
     const acts=[],ls=t.split('\n');
     while(ls.length&&/^[✔✖] `/.test(ls[ls.length-1])){const l=ls.pop();acts.unshift({ok:l[0]==='✔',tool:(l.match(/`([^`]+)`/)||[])[1],path:(l.match(/— `([^`]+)`/)||[])[1]})}
-    return{id:c.id,role:'model',text:ls.join('\n').trim(),actions:acts,bot:true}}
+    return{id:c.id,role:'model',speaker,text:ls.join('\n').trim(),actions:acts,bot:true}}
   return{id:c.id,role:'user',text:c.body.replace(DIR,''),directive:DIR.test(c.body)}
 }
-async function comments(id){await ensureMap();const n=issueMap[id];if(!n)throw new Error('لا توجد Issue لهذا الوكيل');
-  return{n,list:(await(await gh(`repos/${repo()}/issues/${n}/comments?per_page=100`)).json()).map(parse)}}
-function ini(n){return n.replace(/^(ال)/,'').trim()[0]}
+function expectedCount(id,text){
+  if(id!=='00')return 1;
+  const members=agents.filter(a=>a.id!=='00');
+  const set=new Set();
+  for(const m of text.matchAll(/@(\d\d)\b/g))if(members.some(a=>a.id===m[1]))set.add(m[1]);
+  for(const d of [...new Set(members.map(a=>a.dept))]){
+    if(text.includes('@'+d)||text.includes('@'+d.replace(/\s+/g,'_')))members.filter(a=>a.dept===d).forEach(a=>set.add(a.id));
+  }
+  return set.size||members.length;
+}
+async function comments(id){
+  await ensureMap(!issueMap||!issueMap[id]);
+  const n=issueMap[id];if(!n)throw new Error('لا توجد Issue لهذا الوكيل');
+  const all=[];
+  for(let page=1;page<=10;page++){
+    const batch=await(await gh(`repos/${repo()}/issues/${n}/comments?per_page=100&page=${page}`)).json();
+    all.push(...batch);
+    if(batch.length<100)break;
+  }
+  return{n,list:all.map(parse)};
+}
+function ini(a){return a.id==='00'?'🏛️':a.name.replace(/^(ال)/,'').trim()[0]}
 function init(){
   let last='',h='';
-  for(const a of agents){if(a.dept!==last){h+=`<div class="dept">${a.dept}</div>`;last=a.dept}
-    h+=`<div class="ag" data-id="${a.id}"><div class="av">${ini(a.name)}</div><div><b>${a.name}</b><small>${a.id} · ${a.role}</small></div></div>`}
+  for(const a of agents){
+    if(a.dept!==last){h+=`<div class="dept">${a.dept}</div>`;last=a.dept}
+    h+=`<div class="ag${a.id==='00'?' meet':''}" data-id="${a.id}"><div class="av">${ini(a)}</div><div><b>${a.name}</b><small>${a.id} · ${a.role}</small></div></div>`;
+  }
   $('#list').innerHTML=h;
   document.querySelectorAll('.ag').forEach(e=>e.onclick=()=>pick(e.dataset.id));
   $('#mode').textContent='🟢 متصل بخادم GitHub';
@@ -155,36 +182,56 @@ async function pick(id){
   cur=agents.find(a=>a.id===id);document.body.classList.add('chatting');
   if(!setup())return;
   document.querySelectorAll('.ag').forEach(e=>e.classList.toggle('on',e.dataset.id===id));
-  $('#hname').textContent=cur.name;$('#hrole').textContent=cur.role;$('#hav').textContent=ini(cur.name);
+  $('#hname').textContent=cur.name;$('#hrole').textContent=cur.role;$('#hav').textContent=ini(cur);
+  $('#msg').placeholder=id==='00'?'خاطب جميع الوكلاء معاً (أو اذكر @01 @05 أو @الإدارة)…':'اكتب رسالتك… (Enter للإرسال، Shift+Enter لسطر جديد)';
   $('#chat').innerHTML='<div class="empty">… تحميل</div>';
   try{const{list}=await comments(id);
-    $('#chat').innerHTML=list.length?'':`<div class="empty">ابدأ الحديث مع ${cur.name}.</div>`;
-    list.forEach(m=>add(m.role,m.text,m.directive,m.actions));
+    $('#chat').innerHTML=list.length?'':`<div class="empty">${id==='00'?'غرفة الاجتماع: كل رسالة تكتبها هنا يرد عليها كل وكيل بنفسه بشكل مستقل تماماً (أو خصّص بـ @01 @05 أو @الإدارة).':'ابدأ الحديث مع '+cur.name+'.'}</div>`;
+    list.forEach(m=>add(m.role,m.text,m.directive,m.actions,m.speaker));
   }catch(e){$('#chat').innerHTML='<div class="empty">خطأ: '+esc(e.message)+'</div>'}
 }
-function add(role,text,dir,acts){
+function add(role,text,dir,acts,speaker,beforeEl){
   const c=$('#chat');c.querySelector('.empty')?.remove();
   const d=document.createElement('div');d.className='m '+role;
-  d.innerHTML=(dir?'<span class="tag">توجيه</span>':'')+esc(text||'');
+  const spk=role==='model'&&speaker?`<div class="spk">${esc(speaker)}</div>`:'';
+  d.innerHTML=spk+(dir?'<span class="tag">توجيه</span>':'')+esc(text||'');
   if(acts?.length)d.innerHTML+='<div class="acts">'+acts.map(a=>`<div class="${a.ok?'ok':'bad'}">${a.ok?'✔':'✖'} ${a.tool}${a.path?' — '+esc(a.path):''}</div>`).join('')+'</div>';
-  c.appendChild(d);c.scrollTop=c.scrollHeight;return d;
+  if(beforeEl&&beforeEl.parentNode===c)c.insertBefore(d,beforeEl);else c.appendChild(d);
+  c.scrollTop=c.scrollHeight;return d;
 }
 $('#f').onsubmit=async e=>{
   e.preventDefault();if(!cur)return alert('اختر وكيلاً أولاً');if(!setup())return;
-  const t=$('#msg').value.trim();if(!t)return;const dir=$('#dir').checked;
+  const t=$('#msg').value.trim();if(!t)return;const dir=$('#dir').checked;const aid=cur.id;
+  const expected=expectedCount(aid,t);
   $('#msg').value='';$('#send').disabled=true;
-  add('user',t,dir);const w=add('model','… الطلب عند خادم GitHub (قد يستغرق دقيقة)');
+  add('user',t,dir);
+  const w=add('model',aid==='00'?`… في انتظار ردود الوكلاء (0 / ${expected})`:'… الطلب عند خادم GitHub (قد يستغرق دقيقة)');
   try{
-    const{n,list}=await comments(cur.id);const last=list.length?Math.max(...list.map(x=>x.id)):0;
+    const{n,list}=await comments(aid);const last=list.length?Math.max(...list.map(x=>x.id)):0;
     await gh(`repos/${repo()}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:(dir?'/توجيه ':'')+t})});
-    let reply=null;
-    for(let i=0;i<60&&!reply;i++){await new Promise(r=>setTimeout(r,3000));reply=(await comments(cur.id)).list.find(x=>x.bot&&x.id>last)}
-    w.remove();if(reply)add('model',reply.text,false,reply.actions);else add('model','لم يصل الرد بعد 3 دقائق — راجع تبويب Actions في GitHub');
+    const seen=new Set();let idle=0;
+    for(let i=0;i<120;i++){
+      await new Promise(r=>setTimeout(r,3000));
+      if(!cur||cur.id!==aid)break;
+      const curList=(await comments(aid)).list;
+      const news=curList.filter(x=>x.bot&&x.id>last&&!seen.has(x.id));
+      if(news.length){
+        idle=0;
+        for(const m of news){seen.add(m.id);add('model',m.text,false,m.actions,m.speaker,w)}
+        if(seen.size>=expected){w.remove();break}
+        w.textContent=`… وصلت ردود ${seen.size} / ${expected} (كل وكيل يرد بنفسه)`;
+      }else if(seen.size>0){
+        idle++;
+        if(idle>=15){w.remove();break}
+      }
+    }
+    if(w.parentNode&&seen.size===0)w.textContent='لم يصل الرد بعد — اضغط 🔄 أو راجع تبويب Actions في GitHub';
   }catch(err){w.textContent='خطأ: '+err.message}
   $('#send').disabled=false;$('#msg').focus();
 };
 $('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
 $('#cfg').onclick=()=>setup(true);
+$('#ref').onclick=()=>{if(cur)pick(cur.id)};
 $('#back').onclick=()=>document.body.classList.remove('chatting');
 $('#dirs').onclick=async()=>{if(!setup())return;try{const r=await gh(`repos/${repo()}/contents/governance/directives.md`,{headers:{Accept:'application/vnd.github.raw+json'}});$('#dtxt').textContent=await r.text()}catch(e){$('#dtxt').textContent='لا توجد توجيهات مسجّلة بعد.'}$('#dlg').showModal()};
 init();
