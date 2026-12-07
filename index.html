@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منصة وكلاء القصص المصورة</title>
+<style>
+  :root{--bg:#0f1318;--panel:#171d25;--panel2:#1e2631;--line:#2a3441;--txt:#e8edf3;--mut:#8a97a8;--acc:#e0a847;--me:#24405e;--ag:#222b37;--ok:#4cc38a;--bad:#e5636b}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;display:flex;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}
+  aside{width:300px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
+  aside h1{font-size:16px;margin:0;padding:16px;border-bottom:1px solid var(--line);color:var(--acc)}
+  #list{overflow:auto;flex:1;padding:8px}
+  .dept{font-size:11px;color:var(--mut);margin:12px 8px 4px}
+  .ag{padding:8px 10px;border-radius:8px;cursor:pointer;display:flex;gap:10px;align-items:center}
+  .ag:hover{background:var(--panel2)} .ag.on{background:var(--panel2);outline:1px solid var(--acc)}
+  .av{width:34px;height:34px;border-radius:50%;background:#33415a;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+  .ag b{display:block;font-size:14px} .ag small{color:var(--mut);font-size:11px}
+  main{flex:1;display:flex;flex-direction:column;min-width:0}
+  header{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:var(--panel)}
+  header h2{margin:0;font-size:16px} header small{color:var(--mut)}
+  header .sp{flex:1}
+  button,select{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+  button:hover{border-color:var(--acc)}
+  #chat{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+  .m{max-width:78%;padding:10px 14px;border-radius:12px;line-height:1.8;white-space:pre-wrap;word-break:break-word}
+  .m.user{background:var(--me);align-self:flex-start;border-bottom-right-radius:2px}
+  .m.model{background:var(--ag);align-self:flex-end;border-bottom-left-radius:2px;border:1px solid var(--line)}
+  .m .tag{display:inline-block;font-size:11px;background:var(--acc);color:#222;border-radius:6px;padding:0 6px;margin-left:6px}
+  .acts{margin-top:8px;font-size:12px;color:var(--mut);border-top:1px dashed var(--line);padding-top:6px}
+  .acts .ok{color:var(--ok)} .acts .bad{color:var(--bad)}
+  .empty{margin:auto;color:var(--mut);text-align:center}
+  form{padding:12px 18px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  textarea{flex:1;min-width:200px;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;resize:none;height:64px}
+  label{font-size:13px;color:var(--mut);display:flex;gap:6px;align-items:center}
+  #send{background:var(--acc);color:#1b1b1b;font-weight:700;border:0;padding:10px 20px}
+  #send:disabled{opacity:.5}
+  dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;width:min(720px,92vw)}
+  dialog pre{white-space:pre-wrap;max-height:60vh;overflow:auto;font:inherit;line-height:1.8}
+  dialog::backdrop{background:#000a}
+</style>
+</head>
+<body>
+<aside>
+  <h1>🎬 وكلاء القصص المصورة</h1>
+  <div id="list"></div>
+</aside>
+<main>
+  <header>
+    <div class="av" id="hav"></div>
+    <div><h2 id="hname">اختر وكيلاً</h2><small id="hrole"></small></div>
+    <div class="sp"></div>
+    <span id="mode" style="font-size:12px;color:var(--mut)"></span>
+    <button id="dirs">📜 سجل التوجيهات</button>
+    <button id="cfg">⚙️ الإعدادات</button>
+  </header>
+  <div id="chat"><div class="empty">اختر وكيلاً من القائمة لتبدأ الحديث معه مباشرة.</div></div>
+  <form id="f">
+    <textarea id="msg" placeholder="اكتب رسالتك… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+    <label><input type="checkbox" id="dir"> توجيه ملزم (يُنفَّذ ويُسجَّل في المشروع)</label>
+    <button id="send" type="submit">إرسال</button>
+  </form>
+</main>
+<dialog id="dlg"><pre id="dtxt"></pre><button onclick="dlg.close()">إغلاق</button></dialog>
+<script>
+const ROSTER=[
+  {"id":"01","file":"01-ceo.md","name":"فيصل الحازم","role":"المدير التنفيذي","dept":"الإدارة"},
+  {"id":"02","file":"02-hr-agent-ops.md","name":"عادل الميزان","role":"الموارد البشرية ومتابعة الوكلاء","dept":"الإدارة"},
+  {"id":"03","file":"03-training-prompt-lab.md","name":"صَقّال","role":"التدريب والتطوير","dept":"الإدارة"},
+  {"id":"04","file":"04-showrunner.md","name":"حازم الميقاتي","role":"مدير الاستوديو والإنتاج","dept":"الإدارة"},
+  {"id":"05","file":"05-fact-religious-cultural-checker.md","name":"سَنَد","role":"المراجع الشرعي والتاريخي والتربوي","dept":"الكتابة"},
+  {"id":"06","file":"06-lorekeeper.md","name":"سادن الأثر","role":"أمين الاستمرارية والأرشيف","dept":"الكتابة"},
+  {"id":"07","file":"07-story-author.md","name":"سادن الحكايا","role":"كاتب القصص الأدبية","dept":"الكتابة"},
+  {"id":"08","file":"08-comics-scriptwriter.md","name":"صائغ المشهد","role":"كاتب سيناريو القصص المصورة","dept":"الكتابة"},
+  {"id":"09","file":"09-lore-fact-researcher.md","name":"ثابت الورّاق","role":"باحث المصادر والتوثيق","dept":"الكتابة"},
+  {"id":"10","file":"10-dialogue-voice-specialist.md","name":"صائغ النبرة","role":"مهندس الشخصيات والحوار","dept":"الكتابة"},
+  {"id":"11","file":"11-pacing-retention-specialist.md","name":"وَتَر","role":"مهندس التشويق والإيقاع","dept":"الكتابة"},
+  {"id":"12","file":"12-storyboard-director.md","name":"رامي المنظور","role":"مخرج الكادرات والتقطيع البصري","dept":"الإنتاج الفني"},
+  {"id":"13","file":"13-art-director-character-designer.md","name":"أصيل الطِّراز","role":"مصمم الشخصيات والهوية البصرية","dept":"الإنتاج الفني"},
+  {"id":"14","file":"14-environment-background-artist.md","name":"عُمران","role":"فنان الخلفيات والعوالم","dept":"الإنتاج الفني"},
+  {"id":"15","file":"15-color-mood-director.md","name":"طيف","role":"مخرج الإضاءة والألوان والمزاج","dept":"الإنتاج الفني"},
+  {"id":"16","file":"16-panel-artist-prompt-engineer.md","name":"مِرسام","role":"وكيل توليد اللوحات","dept":"الإنتاج الفني"},
+  {"id":"17","file":"17-vfx-arabic-sfx-designer.md","name":"وميض الصدى","role":"مصمم المؤثرات البصرية والصوتية","dept":"الإنتاج الفني"},
+  {"id":"18","file":"18-visual-consistency-fixer.md","name":"ثاقب","role":"مدقق الثبات البصري والتشوهات","dept":"الإنتاج الفني"},
+  {"id":"19","file":"19-arabic-typesetter.md","name":"رَقيم","role":"منسق الفقاعات والخطوط العربية","dept":"الجودة والنشر"},
+  {"id":"20","file":"20-qa-final-inspector.md","name":"حازم بصير","role":"مراقب الجودة النهائي","dept":"الجودة والنشر"},
+  {"id":"21","file":"21-pipeline-tech-engineer.md","name":"تَمّام نَسَق","role":"مهندس الأتمتة والتجميع","dept":"الجودة والنشر"},
+  {"id":"22","file":"22-publisher-metadata.md","name":"وَسم","role":"التغليف والنشر","dept":"الجودة والنشر"},
+  {"id":"23","file":"23-finops-quota-manager.md","name":"قِسطاس","role":"مراقب التكلفة والميزانية","dept":"النمو والمالية"},
+  {"id":"24","file":"24-marketing-teaser-creator.md","name":"وميض","role":"التسويق والمقاطع التشويقية","dept":"النمو والمالية"},
+  {"id":"25","file":"25-in-chapter-ad-designer.md","name":"طِرَاز","role":"مصمم الإعلانات داخل الفصول","dept":"النمو والمالية"}
+]
+;
+const $=s=>document.querySelector(s); let agents=ROSTER,cur=null,issueMap=null;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const REPO_DEF='artistaha/comics-studio';
+const repo=()=>localStorage.repo||REPO_DEF, tok=()=>localStorage.tok||'';
+async function gh(p,o={}){
+  const r=await fetch('https://api.github.com/'+p,{...o,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok(),'Content-Type':'application/json',...(o.headers||{})}});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(r.status===401||r.status===404?'تعذّر الوصول: تأكد من الرمز (Token) واسم المستودع ('+r.status+')':(j.message||r.status))}
+  return r;
+}
+function setup(force){
+  if(!force&&tok())return true;
+  const t=prompt('الصق رمز GitHub الشخصي (Fine-grained token) — يُحفظ في متصفحك فقط:\nالصلاحيات: Issues (قراءة وكتابة) + Contents (قراءة) على مستودع comics-studio',localStorage.tok||'');
+  if(t===null)return false; localStorage.tok=t.trim();
+  const r=prompt('اسم المستودع',repo());if(r)localStorage.repo=r.trim();
+  issueMap=null;return !!tok();
+}
+async function ensureMap(){
+  if(issueMap)return;issueMap={};
+  const l=await(await gh(`repos/${repo()}/issues?labels=agent-chat&state=all&per_page=100`)).json();
+  for(const i of l){const m=i.title.match(/\[(\d\d)\]/);if(m)issueMap[m[1]]=i.number}
+}
+const DIR=/^\s*(\/توجيه|توجيه\s*:)\s*/;
+function parse(c){
+  if(c.user.type==='Bot'){
+    let t=c.body.replace(/^\*\*.*?\*\* — .*?\n\n/s,'').replace(/\n\n<sub>.*<\/sub>\s*$/s,'');
+    const acts=[],ls=t.split('\n');
+    while(ls.length&&/^[✔✖] `/.test(ls[ls.length-1])){const l=ls.pop();acts.unshift({ok:l[0]==='✔',tool:(l.match(/`([^`]+)`/)||[])[1],path:(l.match(/— `([^`]+)`/)||[])[1]})}
+    return{id:c.id,role:'model',text:ls.join('\n').trim(),actions:acts,bot:true}}
+  return{id:c.id,role:'user',text:c.body.replace(DIR,''),directive:DIR.test(c.body)}
+}
+async function comments(id){await ensureMap();const n=issueMap[id];if(!n)throw new Error('لا توجد Issue لهذا الوكيل');
+  return{n,list:(await(await gh(`repos/${repo()}/issues/${n}/comments?per_page=100`)).json()).map(parse)}}
+function ini(n){return n.replace(/^(ال)/,'').trim()[0]}
+function init(){
+  let last='',h='';
+  for(const a of agents){if(a.dept!==last){h+=`<div class="dept">${a.dept}</div>`;last=a.dept}
+    h+=`<div class="ag" data-id="${a.id}"><div class="av">${ini(a.name)}</div><div><b>${a.name}</b><small>${a.id} · ${a.role}</small></div></div>`}
+  $('#list').innerHTML=h;
+  document.querySelectorAll('.ag').forEach(e=>e.onclick=()=>pick(e.dataset.id));
+  $('#mode').textContent='🟢 متصل بخادم GitHub';
+}
+async function pick(id){
+  if(!setup())return;
+  cur=agents.find(a=>a.id===id);
+  document.querySelectorAll('.ag').forEach(e=>e.classList.toggle('on',e.dataset.id===id));
+  $('#hname').textContent=cur.name;$('#hrole').textContent=cur.role;$('#hav').textContent=ini(cur.name);
+  $('#chat').innerHTML='<div class="empty">… تحميل</div>';
+  try{const{list}=await comments(id);
+    $('#chat').innerHTML=list.length?'':`<div class="empty">ابدأ الحديث مع ${cur.name}.</div>`;
+    list.forEach(m=>add(m.role,m.text,m.directive,m.actions));
+  }catch(e){$('#chat').innerHTML='<div class="empty">خطأ: '+esc(e.message)+'</div>'}
+}
+function add(role,text,dir,acts){
+  const c=$('#chat');c.querySelector('.empty')?.remove();
+  const d=document.createElement('div');d.className='m '+role;
+  d.innerHTML=(dir?'<span class="tag">توجيه</span>':'')+esc(text||'');
+  if(acts?.length)d.innerHTML+='<div class="acts">'+acts.map(a=>`<div class="${a.ok?'ok':'bad'}">${a.ok?'✔':'✖'} ${a.tool}${a.path?' — '+esc(a.path):''}</div>`).join('')+'</div>';
+  c.appendChild(d);c.scrollTop=c.scrollHeight;return d;
+}
+$('#f').onsubmit=async e=>{
+  e.preventDefault();if(!cur)return alert('اختر وكيلاً أولاً');if(!setup())return;
+  const t=$('#msg').value.trim();if(!t)return;const dir=$('#dir').checked;
+  $('#msg').value='';$('#send').disabled=true;
+  add('user',t,dir);const w=add('model','… الطلب عند خادم GitHub (قد يستغرق دقيقة)');
+  try{
+    const{n,list}=await comments(cur.id);const last=list.length?Math.max(...list.map(x=>x.id)):0;
+    await gh(`repos/${repo()}/issues/${n}/comments`,{method:'POST',body:JSON.stringify({body:(dir?'/توجيه ':'')+t})});
+    let reply=null;
+    for(let i=0;i<60&&!reply;i++){await new Promise(r=>setTimeout(r,3000));reply=(await comments(cur.id)).list.find(x=>x.bot&&x.id>last)}
+    w.remove();if(reply)add('model',reply.text,false,reply.actions);else add('model','لم يصل الرد بعد 3 دقائق — راجع تبويب Actions في GitHub');
+  }catch(err){w.textContent='خطأ: '+err.message}
+  $('#send').disabled=false;$('#msg').focus();
+};
+$('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
+$('#cfg').onclick=()=>setup(true);
+$('#dirs').onclick=async()=>{if(!setup())return;try{const r=await gh(`repos/${repo()}/contents/governance/directives.md`,{headers:{Accept:'application/vnd.github.raw+json'}});$('#dtxt').textContent=await r.text()}catch(e){$('#dtxt').textContent='لا توجد توجيهات مسجّلة بعد.'}$('#dlg').showModal()};
+init();
+</script>
+</body>
+</html>
