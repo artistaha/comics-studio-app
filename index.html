@@ -7,7 +7,7 @@
 <style>
   :root{--bg:#0f1318;--panel:#171d25;--panel2:#1e2631;--line:#2a3441;--txt:#e8edf3;--mut:#8a97a8;--acc:#e0a847;--me:#24405e;--ag:#222b37;--ok:#4cc38a;--bad:#e5636b}
   *{box-sizing:border-box}
-  body{margin:0;height:100vh;display:flex;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}
+  body{margin:0;height:100vh;height:100dvh;display:flex;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}
   aside{width:300px;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
   aside h1{font-size:16px;margin:0;padding:16px;border-bottom:1px solid var(--line);color:var(--acc)}
   #list{overflow:auto;flex:1;padding:8px}
@@ -38,6 +38,13 @@
   dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:12px;width:min(720px,92vw)}
   dialog pre{white-space:pre-wrap;max-height:60vh;overflow:auto;font:inherit;line-height:1.8}
   dialog::backdrop{background:#000a}
+#back{display:none}
+@media(max-width:700px){
+  aside{width:100%;border:0} main{display:none}
+  body.chatting aside{display:none} body.chatting main{display:flex;width:100%}
+  #back{display:inline-block} header{flex-wrap:wrap;padding:10px} .m{max-width:92%}
+  form label{width:100%} textarea{min-width:0;width:100%;flex:none}
+}
 </style>
 </head>
 <body>
@@ -47,6 +54,7 @@
 </aside>
 <main>
   <header>
+    <button id="back" type="button">→ الوكلاء</button>
     <div class="av" id="hav"></div>
     <div><h2 id="hname">اختر وكيلاً</h2><small id="hrole"></small></div>
     <div class="sp"></div>
@@ -61,6 +69,13 @@
     <button id="send" type="submit">إرسال</button>
   </form>
 </main>
+<dialog id="cdlg"><form method="dialog" id="cform" style="display:flex;flex-direction:column;gap:10px">
+<b>ربط المنصة بـ GitHub</b>
+<small style="color:var(--mut)">الصق رمز GitHub الشخصي (Fine-grained). يُحفظ في متصفحك فقط. الصلاحيات: Issues (قراءة وكتابة) + Contents (قراءة) على مستودع comics-studio.</small>
+<input id="ctok" type="password" placeholder="github_pat_..." style="padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit">
+<input id="crepo" style="padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--txt);font:inherit">
+<div style="display:flex;gap:8px"><button id="csave" value="ok" style="background:var(--acc);color:#1b1b1b;font-weight:700">حفظ</button><button value="cancel">إلغاء</button></div>
+</form></dialog>
 <dialog id="dlg"><pre id="dtxt"></pre><button onclick="dlg.close()">إغلاق</button></dialog>
 <script>
 const ROSTER=[
@@ -102,11 +117,15 @@ async function gh(p,o={}){
 }
 function setup(force){
   if(!force&&tok())return true;
-  const t=prompt('الصق رمز GitHub الشخصي (Fine-grained token) — يُحفظ في متصفحك فقط:\nالصلاحيات: Issues (قراءة وكتابة) + Contents (قراءة) على مستودع comics-studio',localStorage.tok||'');
-  if(t===null)return false; localStorage.tok=t.trim();
-  const r=prompt('اسم المستودع',repo());if(r)localStorage.repo=r.trim();
-  issueMap=null;return !!tok();
+  $('#ctok').value=localStorage.tok||'';$('#crepo').value=repo();
+  $('#cdlg').showModal();return false;
 }
+$('#cform').addEventListener('submit',e=>{
+  if(e.submitter&&e.submitter.value==='ok'&&$('#ctok').value.trim()){
+    localStorage.tok=$('#ctok').value.trim();localStorage.repo=$('#crepo').value.trim()||REPO_DEF;issueMap=null;
+    if(cur)setTimeout(()=>pick(cur.id),0);
+  }
+});
 async function ensureMap(){
   if(issueMap)return;issueMap={};
   const l=await(await gh(`repos/${repo()}/issues?labels=agent-chat&state=all&per_page=100`)).json();
@@ -133,8 +152,8 @@ function init(){
   $('#mode').textContent='🟢 متصل بخادم GitHub';
 }
 async function pick(id){
+  cur=agents.find(a=>a.id===id);document.body.classList.add('chatting');
   if(!setup())return;
-  cur=agents.find(a=>a.id===id);
   document.querySelectorAll('.ag').forEach(e=>e.classList.toggle('on',e.dataset.id===id));
   $('#hname').textContent=cur.name;$('#hrole').textContent=cur.role;$('#hav').textContent=ini(cur.name);
   $('#chat').innerHTML='<div class="empty">… تحميل</div>';
@@ -166,6 +185,7 @@ $('#f').onsubmit=async e=>{
 };
 $('#msg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
 $('#cfg').onclick=()=>setup(true);
+$('#back').onclick=()=>document.body.classList.remove('chatting');
 $('#dirs').onclick=async()=>{if(!setup())return;try{const r=await gh(`repos/${repo()}/contents/governance/directives.md`,{headers:{Accept:'application/vnd.github.raw+json'}});$('#dtxt').textContent=await r.text()}catch(e){$('#dtxt').textContent='لا توجد توجيهات مسجّلة بعد.'}$('#dlg').showModal()};
 init();
 </script>
